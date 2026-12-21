@@ -61,6 +61,15 @@ assert got == {
 }, got
 assert f[0]['nav'] == 95.1234 and f[0]['d'] == date(2026, 12, 18)
 
+# AMFI's 2026 layout: Plan and Option in their own columns, Windows line endings
+NEW = ("Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date\r\n \r\n"
+       "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)\r\n \r\nPPFAS Mutual Fund\r\n \r\n"
+       "122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth Option;95.1234;18-Dec-2026\r\n"
+       "122640;X;X;Parag Parikh Flexi Cap Fund;Direct Plan;IDCW Option;30.0;18-Dec-2026\r\n"
+       "122641;X;-;Parag Parikh Flexi Cap Fund;Regular Plan;Growth Option;88.0;18-Dec-2026\r\n")
+f2 = parse_navall(NEW)
+assert [(x['c'], x['k'], x['n'], x['h'], x['nav']) for x in f2] == [(122639, 'flexi', 'Parag Parikh Flexi Cap Fund', 'PPFAS', 95.1234)], f2
+
 # NAV doubles every 3 years from 2019: 1y return ~26%, 3y and 5y ~26% a year
 last = date(2026, 12, 18)
 hist = []

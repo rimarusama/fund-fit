@@ -39,9 +39,14 @@ def keep(key, name):
 def parse_navall(text):
     """AMFI NAVAll.txt -> list of {c, n, h, k, nav, d} for the funds we show."""
     funds, key, house = [], None, ''
+    cols = ['scheme code', '', '', 'scheme name', 'net asset value', 'date']  # pre-Dec-2026 layout
     for line in text.splitlines():
         line = line.strip()
-        if not line or line.startswith('Scheme Code'):
+        if line.startswith('Scheme Code'):
+            # AMFI added separate Plan and Option columns in 2026; read positions from the header row
+            cols = [c.strip().lower() for c in line.split(';')]
+            continue
+        if not line:
             continue
         if ';' not in line:
             m = HEADER.match(line)
@@ -52,15 +57,16 @@ def parse_navall(text):
             else:
                 house = line  # AMC name line, e.g. "HDFC Mutual Fund"
             continue
-        p = line.split(';')
-        if key is None or len(p) < 6 or not keep(key, p[3]):
+        p = dict(zip(cols, (x.strip() for x in line.split(';'))))
+        name = p.get('scheme name', '')
+        if key is None or not keep(key, ' '.join([name, p.get('plan', ''), p.get('option', '')])):
             continue
         try:
-            nav, d = float(p[4]), datetime.strptime(p[5].strip(), '%d-%b-%Y').date()
-        except ValueError:
+            nav, d = float(p['net asset value']), datetime.strptime(p['date'], '%d-%b-%Y').date()
+        except (KeyError, ValueError):
             continue  # NAV "N.A." or a bad date
-        name = DIRECT_SUFFIX.sub('', p[3]).strip() or p[3].strip()
-        funds.append({'c': int(p[0]), 'n': name, 'h': house.replace(' Mutual Fund', ''), 'k': key, 'nav': nav, 'd': d})
+        name = DIRECT_SUFFIX.sub('', name).strip() or name
+        funds.append({'c': int(p['scheme code']), 'n': name, 'h': house.replace(' Mutual Fund', ''), 'k': key, 'nav': nav, 'd': d})
     return funds
 
 
@@ -124,7 +130,7 @@ def main():
     print('funds per type:', counts)
     # a format change at AMFI would empty a type; keep yesterday's file rather than publish a broken one
     if min(counts.values()) == 0:
-        heads = sorted({l.strip() for l in text.splitlines() if l.strip() and ';' not in l})[:60]
+        heads = sorted({l.strip() for l in text.splitlines() if 'Schemes' in l and ';' not in l})
         print('got', len(text), 'chars; starts:', repr(text[:300]), '\nnon-row lines:', *heads, sep='\n')
         sys.exit(f'stopping: a fund type has no funds {counts}')
     with ThreadPoolExecutor(8) as ex:
