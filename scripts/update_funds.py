@@ -118,11 +118,14 @@ def history(code):
 
 
 def main():
-    funds = parse_navall(get(AMFI))
+    text = get(AMFI)
+    funds = parse_navall(text)
     counts = {k: sum(f['k'] == k for f in funds) for k in CATS.values()}
     print('funds per type:', counts)
     # a format change at AMFI would empty a type; keep yesterday's file rather than publish a broken one
     if min(counts.values()) == 0:
+        heads = sorted({l.strip() for l in text.splitlines() if l.strip() and ';' not in l})[:60]
+        print('got', len(text), 'chars; starts:', repr(text[:300]), '\nnon-row lines:', *heads, sep='\n')
         sys.exit(f'stopping: a fund type has no funds {counts}')
     with ThreadPoolExecutor(8) as ex:
         for f, r in zip(funds, ex.map(history, [f['c'] for f in funds])):
