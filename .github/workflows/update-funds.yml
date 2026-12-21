@@ -1,0 +1,20 @@
+name: Update fund data
+on:
+  schedule:
+    - cron: '30 19 * * *'   # 01:00 IST, after AMFI has posted the day's NAVs
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_update_funds.py && node test-profile.js
+      - run: python3 scripts/update_funds.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/funds.json
+          git diff --cached --quiet || { git commit -m 'Update fund data' && git push; }

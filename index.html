@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund Fit</title>
+<meta name="description" content="Answer 8 questions and see which kinds of mutual funds suit your age, income, time horizon and comfort with risk, then explore real Indian funds in each category.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1c1e21);--ink:light-dark(#0b0b0c,#f2f3f4);--mute:light-dark(#555960,#a2a8b0);--line:light-dark(#cbced3,#2f3237);--acc:light-dark(#007a4d,#3ddc97);--debt:light-dark(#8d939b,#6b7178);--gold:light-dark(#c9971c,#e0b84a)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-weight:500;line-height:1.1;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:8px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.small,small{font-size:13px;color:var(--mute)}
+button.go{height:44px;padding:0 18px;border:2px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer;font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#top{border-bottom:2px solid var(--ink)}
+#top header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;margin-bottom:clamp(24px,4vw,48px)}
+#top h1{font-size:20px;font-weight:600}
+#top .lead{font-size:clamp(34px,6vw,64px);font-weight:500;line-height:1.05;letter-spacing:-.02em;margin:0;max-width:16ch}
+#top .sub{color:var(--mute);max-width:60ch;margin:16px 0 0}
+
+#quiz{display:grid;gap:22px;margin-top:8px}
+fieldset{border:0;margin:0;padding:0 0 22px;border-bottom:1px solid var(--line)}
+legend{font-size:18px;font-weight:500;padding:0;margin-bottom:12px;display:flex;gap:10px}
+legend .n{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;padding-left:38px}
+.opts label{position:relative}
+.opts input{position:absolute;opacity:0;width:1px;height:1px}
+.opts span{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);cursor:pointer}
+.opts input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.opts input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+#prog{margin:20px 0 0;font-weight:500}
+@media(max-width:600px){.opts{padding-left:0}}
+
+#result{background:var(--card);border-block:2px solid var(--ink)}
+#fitLbl{color:var(--mute);margin:0 0 6px}
+#lvl{font-size:clamp(48px,9vw,96px);font-weight:500;line-height:1;letter-spacing:-.02em;margin:0}
+#blurb{margin:12px 0 28px;color:var(--mute);max-width:60ch}
+#bar{display:flex;height:clamp(44px,6vw,64px);border:2px solid var(--ink);overflow:hidden}
+#bar div{height:100%;transition:width .3s}
+#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:14px 24px;margin-top:16px}
+#legend div{border-top:6px solid;padding-top:8px}
+#legend b{display:block;font-size:clamp(22px,2.6vw,28px);font-weight:500;line-height:1.2}
+#legend span{font-size:13px;color:var(--mute)}
+#flags{margin:28px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+#flags li{border-left:4px solid var(--acc);padding:10px 14px;background:var(--bg);max-width:72ch}
+#result h3{font-size:22px;margin:36px 0 14px}
+#parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.part{border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:10px;align-content:start}
+.part.alt{border-style:dashed}
+.part header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.part h4{margin:0;font-size:18px;font-weight:500}
+.part b{font-size:26px;font-weight:500;white-space:nowrap}
+.part.alt b{font-size:14px;color:var(--mute)}
+.part p{margin:0;color:var(--mute);font-size:15px}
+.part button{justify-self:start;background:none;border:0;padding:6px 0;cursor:pointer;color:var(--acc);font-weight:500;min-height:44px}
+#stocks{margin:20px 0 0;max-width:72ch}
+#again{margin-top:28px}
+
+#funds{border-bottom:2px solid var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:14px 20px;margin:20px 0 10px}
+.ctrl label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 200px;max-width:340px}
+.ctrl input,.ctrl select{height:44px;padding:0 10px;border:1px solid var(--line);background:var(--card);border-radius:4px;color:var(--ink);width:100%}
+#meta{margin:0 0 6px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th+th,td+td{text-align:right;white-space:nowrap}
+td small{display:block}
+.neg{color:light-dark(#b3261e,#ff8a80)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start!important}.stack td:first-child{padding-inline-start:0;font-weight:500}.stack td:first-child::before{display:none}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute)}}
+
+footer p{max-width:72ch;margin:0 0 12px;font-size:14px;color:var(--mute)}
+footer b{color:var(--ink);font-weight:500}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band" id="top"><div class="wrap">
+<header><h1>Fund Fit</h1><span class="small">For investors in India · educational, not advice</span></header>
+<p class="lead">Which kinds of funds fit you?</p>
+<p class="sub">Answer 8 quick questions about your age, income, goals and how you handle losses. You'll get a risk profile, an equity–debt–gold mix and the fund types that suit it, with the reason for each. Then browse real funds in each type and decide for yourself.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<form id="quiz" onsubmit="return false"></form>
+<p id="prog" aria-live="polite">0 of 8 answered</p>
+</div></section>
+
+<section class="band" id="result" hidden><div class="wrap">
+<p id="fitLbl">Your fit</p>
+<p id="lvl"></p>
+<p id="blurb"></p>
+<div id="bar" role="img"></div>
+<div id="legend"></div>
+<ul id="flags"></ul>
+<h3>The fund types, and why</h3>
+<div id="parts"></div>
+<p id="stocks"></p>
+<button class="go" id="again" type="button">Start over</button>
+</div></section>
+
+<section class="band" id="funds"><div class="wrap">
+<h2>Explore funds</h2>
+<p class="small">Direct plans, growth option. Shown A–Z: Fund Fit doesn't rank or pick funds. Past returns don't tell you future returns.</p>
+<div class="ctrl">
+<label>Fund type<select id="cat"></select></label>
+<label>Search<input id="q" type="search" placeholder="Fund or AMC name" autocomplete="off"></label>
+<label>Sort by<select id="sort"><option value="n">Name (A–Z)</option><option value="r1">1-year return</option><option value="r3">3-year return (a year)</option><option value="r5">5-year return (a year)</option><option value="since">Oldest first</option></select></label>
+</div>
+<p id="meta" class="small">Loading funds…</p>
+<div><table class="stack"><thead><tr><th>Fund</th><th>1Y</th><th>3Y a yr</th><th>5Y a yr</th><th>Since</th><th>NAV</th></tr></thead><tbody id="fundBody"></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<p><b>Not investment advice.</b> Fund Fit is an educational tool. It isn't registered with SEBI as an investment adviser or research analyst, and it doesn't recommend any particular fund or stock. For advice on your own situation, talk to a SEBI-registered investment adviser.</p>
+<p>Mutual fund investments are subject to market risks. Read all scheme-related documents carefully. 3Y and 5Y returns are a yearly average (CAGR); “Since” is the year the fund's direct plan started.</p>
+<p>NAVs and fund categories come from AMFI. NAV history is from mfapi.in. Updated every night. Your answers stay in your browser.</p>
+</div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// PROFILE START
+// Each option's number is a score from 0 (least risk you can take) to 4 (most). hz and tax are read separately.
+const Q=[
+ {id:'age',t:'How old are you?',o:[['Under 30',4],['30 to 45',3],['45 to 60',2],['Over 60',1]]},
+ {id:'hz',t:'When will you need this money?',o:[['Within a year',0],['In 1 to 3 years',1],['In 3 to 5 years',2],['In 5 to 10 years',3],['In 10+ years',4]]},
+ {id:'inc',t:'How steady is your income?',o:[['Salary from a secure job',4],['Salary, but my job could change',3],['Business or freelance, it varies',2],['No regular income (student, retired, between jobs)',1]]},
+ {id:'dep',t:'How many people depend on your income?',o:[['No one',4],['1 or 2',3],['3 or more',2]]},
+ {id:'ef',t:'Do you have 6 months of expenses saved for emergencies?',o:[['Yes',4],['Some, but less than 6 months',2],['No',0]]},
+ {id:'exp',t:'What have you invested in before?',o:[['Nothing yet',1],['FDs, PPF or gold',2],['Mutual funds or SIPs',3],['Stocks and funds, for 3+ years',4]]},
+ {id:'fall',t:'Your investments drop 20% in a month. What do you do?',o:[['Sell everything',0],['Sell some',1],['Wait it out',3],['Invest more',4]]},
+ {id:'tax',t:'Which income tax regime do you file under?',o:[['New regime (the default)',0],['Old regime, with room left in the ₹1.5 lakh limit',1],['Old regime, limit already used',0],['Not sure',2]]},
+];
+// [label, [equity, debt, gold] %, blurb]
+const LV=[,
+ ['Conservative',[10,80,10],'Keeping what you have matters more than growing it fast. Most of your money sits in steady debt funds.'],
+ ['Cautious',[30,60,10],'Some growth from equity, but most of your money stays steady.'],
+ ['Balanced',[50,40,10],'An even mix: real growth from equity, with debt and gold to soften the bad years.'],
+ ['Growth',[70,20,10],'Mostly equity. You can sit through big drops for higher long-term returns.'],
+ ['Aggressive',[85,10,5],'Almost all equity. Expect big swings; this is for long horizons and steady nerves.']];
+// how each level splits its equity part
+const EQ={1:[['n50',100]],2:[['n50',100]],3:[['n50',60],['flexi',40]],4:[['n50',50],['flexi',35],['mid',15]],5:[['n50',40],['flexi',35],['mid',25]]};
+const FT={
+ n50:['Nifty 50 index funds','Own India\'s 50 biggest companies at the lowest cost. No fund manager to get it wrong. The simplest core for any equity money.'],
+ flexi:['Flexi cap funds','A fund manager picks across large, mid and small companies. A chance to beat the index, with a bit more risk and higher fees.'],
+ mid:['Mid cap funds','Mid-sized companies grow faster but can fall 30–40% in a bad year. Only for money you won\'t touch for 7+ years.'],
+ elss:['ELSS (tax saver) funds','An equity fund with a 3-year lock-in. On the old tax regime, up to ₹1.5 lakh a year comes off your taxable income (section 123, formerly 80C). It can take the place of your flexi cap slice.'],
+ liquid:['Liquid funds','Very low risk, and you can usually get your money back the next working day. For money you need soon and for your emergency fund.'],
+ short:['Short duration funds','Bonds that mature in 1–3 years. Steadier than equity and usually a little more return than liquid funds. Gains are taxed at your slab rate.'],
+ gold:['Gold funds','Often holds up when shares fall. A small slice cushions the bad years. No demat account needed.'],
+};
+function profile(a){
+ const cap=(a.age+a.inc+a.dep+a.ef)/4, tol=(a.fall+a.exp)/2, flags=[];
+ if(a.ef===0)flags.push('First, build an emergency fund: put 6 months of expenses in a liquid fund or savings account before investing for anything else.');
+ if(a.ef===2)flags.push('Top up your emergency fund to 6 months of expenses in a liquid fund alongside this.');
+ if(a.hz===0)return{level:0,label:'Short-term money',blurb:'Money you need within a year shouldn\'t be in equity or gold: a bad month could leave you short. Keep it somewhere steady.',alloc:[0,100,0],parts:[['liquid',100]],flags,elss:false,stocks:'Direct stocks: not for money you need this year.'};
+ // the lower of what you can afford to lose and what you can stomach, then capped by how soon you need the money
+ const level=Math.min(1+Math.round(Math.min(cap,tol)),[0,1,3,5,5][a.hz]);
+ const [label,alloc,blurb]=LV[level];
+ if(cap-tol>=1.5)flags.push('Your situation could handle more risk than you\'re comfortable with. This mix follows your comfort; it can grow as you get more experience.');
+ if(tol-cap>=1.5)flags.push('You\'re comfortable with risk, but your age, income, dependents or savings can\'t absorb big losses yet, so the mix is more careful.');
+ const raw=[...EQ[level].map(([k,p])=>[k,alloc[0]*p/100]),[a.hz>=2?'short':'liquid',alloc[1]],['gold',alloc[2]]].filter(x=>x[1]>0);
+ // largest-remainder rounding so the parts always add up to 100
+ const parts=raw.map(([k,p])=>[k,Math.floor(p),p-Math.floor(p)]);
+ let left=100-parts.reduce((s,x)=>s+x[1],0);
+ [...parts].sort((x,y)=>y[2]-x[2]).slice(0,left).forEach(x=>x[1]++);
+ const elss=a.tax===1&&a.hz>=2;
+ if(a.tax===2)flags.push('Not sure of your tax regime? The new regime is the default, and there ELSS gives no tax benefit. Check your last return before buying ELSS for tax.');
+ const stocks=level>=4&&a.exp===4?'Direct stocks: with your experience, some of your equity part could go into stocks you research yourself. Many people cap that at about a fifth. Fund Fit doesn\'t pick stocks.'
+  :'Direct stocks: skip them for now. Your equity funds already own dozens of companies each, spread out for you.';
+ return{level,label,blurb,alloc,parts:parts.map(x=>[x[0],x[1]]),flags,elss,stocks};
+}
+// PROFILE END
+
+$('quiz').innerHTML=Q.map((q,i)=>`<fieldset><legend><span class="n">${i+1}</span>${q.t}</legend><div class="opts">${q.o.map(([t],j)=>`<label><input type="radio" name="${q.id}" value="${j}"><span>${t}</span></label>`).join('')}</div></fieldset>`).join('');
+$('cat').innerHTML=Object.entries(FT).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
+
+let shown=false;
+$('quiz').addEventListener('change',()=>{
+ const a={};let n=0;
+ for(const q of Q){const r=document.querySelector(`input[name=${q.id}]:checked`);if(r){a[q.id]=q.o[r.value][1];n++}}
+ $('prog').textContent=n<Q.length?`${n} of ${Q.length} answered`:'All answered. Your fit is below.';
+ if(n<Q.length)return;
+ showResult(profile(a));
+ if(!shown){shown=true;$('result').hidden=false;$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+});
+
+function showResult(p){
+ $('lvl').textContent=p.label;$('blurb').textContent=p.blurb;
+ const seg=[['Equity',p.alloc[0],'var(--acc)'],['Debt',p.alloc[1],'var(--debt)'],['Gold',p.alloc[2],'var(--gold)']].filter(s=>s[1]);
+ $('bar').innerHTML=seg.map(([,v,c])=>`<div style="width:${v}%;background:${c}"></div>`).join('');
+ $('bar').setAttribute('aria-label','Suggested mix: '+seg.map(([l,v])=>`${l} ${v}%`).join(', '));
+ $('legend').innerHTML=seg.map(([l,v,c])=>`<div style="border-color:${c}"><b class="num">${v}%</b><span>${l}</span></div>`).join('');
+ $('flags').innerHTML=p.flags.map(f=>`<li>${f}</li>`).join('');$('flags').hidden=!p.flags.length;
+ const card=(k,v)=>`<article class="part${v==null?' alt':''}"><header><h4>${FT[k][0]}</h4><b class="num">${v==null?'Optional swap':v+'%'}</b></header><p>${FT[k][1]}</p><button type="button" data-k="${k}" aria-label="See ${FT[k][0]}">See these funds →</button></article>`;
+ $('parts').innerHTML=p.parts.map(([k,v])=>card(k,v)).join('')+(p.elss?card('elss',null):'');
+ $('stocks').textContent=p.stocks;
+}
+$('parts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;$('cat').value=b.dataset.k;drawFunds();$('funds').scrollIntoView()});
+$('again').onclick=()=>{$('quiz').reset();shown=false;$('result').hidden=true;$('prog').textContent=`0 of ${Q.length} answered`;$('quiz').scrollIntoView()};
+
+let F=null;
+const pct=v=>v==null?'—':`<span class="${v<0?'neg':''}">${v>0?'+':''}${v.toFixed(1)}%</span>`;
+const day=iso=>new Date(iso+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function drawFunds(){
+ if(!F)return;
+ const k=$('cat').value,q=$('q').value.trim().toLowerCase(),s=$('sort').value;
+ const rows=F.funds.filter(f=>f.k===k&&(!q||f.n.toLowerCase().includes(q)||f.h.toLowerCase().includes(q)));
+ rows.sort(s==='n'?(x,y)=>x.n.localeCompare(y.n):s==='since'?(x,y)=>(x.since??9999)-(y.since??9999):(x,y)=>(y[s]??-1e9)-(x[s]??-1e9));
+ $('meta').textContent=!F.funds.length?'Fund data hasn\'t been loaded yet. It updates every night, so check back soon.':`${rows.length} fund${rows.length===1?'':'s'} · NAVs as of ${day(F.updated)}`;
+ $('fundBody').innerHTML=rows.map(f=>`<tr><td>${esc(f.n)}<small>${esc(f.h)}</small></td><td class="num">${pct(f.r1)}</td><td class="num">${pct(f.r3)}</td><td class="num">${pct(f.r5)}</td><td class="num">${f.since??'—'}</td><td class="num">₹${f.nav.toLocaleString('en-IN',{maximumFractionDigits:2})}</td></tr>`).join('');
+}
+for(const id of['cat','sort'])$(id).addEventListener('change',drawFunds);
+$('q').addEventListener('input',drawFunds);
+fetch('data/funds.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{F=d}).catch(()=>{F={funds:[]}}).finally(drawFunds);
+</script>
+</body>
+</html>
