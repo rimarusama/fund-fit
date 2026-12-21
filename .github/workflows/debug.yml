@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s https://www.amfiindia.com/spages/NAVAll.txt -o nav.txt
+          curl -sL -A fund-fit https://www.amfiindia.com/spages/NAVAll.txt -o nav.txt; wc -c nav.txt
           python3 - <<'PY'
           import re
           sec=None
