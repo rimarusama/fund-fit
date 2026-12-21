@@ -1,0 +1,18 @@
+name: debug
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s https://www.amfiindia.com/spages/NAVAll.txt -o nav.txt
+          python3 - <<'PY'
+          import re
+          sec=None
+          for l in open('nav.txt',encoding='utf-8',errors='replace'):
+              l=l.strip()
+              if 'Schemes(' in l and ';' not in l: sec=l; print('##',l) if re.search(r'Short Duration|ELSS|Index Funds',l) else None; continue
+              if not sec or ';' not in l: continue
+              if re.search(r'Short Duration|ELSS',sec) and 'Open Ended' in sec: print(l)
+              elif 'Index Funds' in sec and re.search(r'nifty\s?50\b|sensex',l,re.I) and 'Direct' in l: print(l)
+          PY
