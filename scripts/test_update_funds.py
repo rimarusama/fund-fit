@@ -66,9 +66,24 @@ NEW = ("Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Na
        "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)\r\n \r\nPPFAS Mutual Fund\r\n \r\n"
        "122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth Option;95.1234;18-Dec-2026\r\n"
        "122640;X;X;Parag Parikh Flexi Cap Fund;Direct Plan;IDCW Option;30.0;18-Dec-2026\r\n"
-       "122641;X;-;Parag Parikh Flexi Cap Fund;Regular Plan;Growth Option;88.0;18-Dec-2026\r\n")
+       "122641;X;-;Parag Parikh Flexi Cap Fund;Regular Plan;Growth Option;88.0;18-Dec-2026\r\n"
+       # AMFI's new category names, a fund listed under both, and a wound-up fund with an old NAV
+       "Open Ended Schemes(Equity Schemes - Flexi Cap Fund)\r\nPPFAS Mutual Fund\r\n"
+       "122639;X;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth Option;95.1234;18-Dec-2026\r\n"
+       "Open Ended Schemes(Equity Schemes - ELSS- Tax Saver Fund)\r\nDSP Mutual Fund\r\n"
+       "119242;X;-;DSP ELSS Tax Saver Fund;Direct Plan;Growth;150.5;18-Dec-2026\r\n"
+       "Open Ended Schemes(Income/Debt Oriented Schemes - Short Term Fund)\r\nBaroda BNP Paribas Mutual Fund\r\n"
+       "1;X;-;Baroda BNP Paribas Short Term Fund (the scheme has 2 segregated portfolios);Direct Plan;Growth;30.1;18-Dec-2026\r\n"
+       "2;X;-;Old Short Term Fund;Direct Plan;Growth;12.0;02-May-2025\r\n"
+       "Open Ended Schemes(Index Funds - Equity Funds)\r\nSBI Mutual Fund\r\n"
+       "3;X;-;SBI Nifty Index Fund;Direct Plan;Growth;220.0;18-Dec-2026\r\n"
+       "4;X;-;360 ONE ELSS Tax Saver Nifty 50 Index Fund;Direct Plan;Growth;15.0;18-Dec-2026\r\n")
 f2 = parse_navall(NEW)
-assert [(x['c'], x['k'], x['n'], x['h'], x['nav']) for x in f2] == [(122639, 'flexi', 'Parag Parikh Flexi Cap Fund', 'PPFAS', 95.1234)], f2
+assert [(x['c'], x['k'], x['n'], x['h']) for x in f2] == [
+    (122639, 'flexi', 'Parag Parikh Flexi Cap Fund', 'PPFAS'),
+    (119242, 'elss', 'DSP ELSS Tax Saver Fund', 'DSP'),
+    (1, 'short', 'Baroda BNP Paribas Short Term Fund (the scheme has 2 segregated portfolios)', 'Baroda BNP Paribas'),
+    (3, 'n50', 'SBI Nifty Index Fund', 'SBI')], f2
 
 # NAV doubles every 3 years from 2019: 1y return ~26%, 3y and 5y ~26% a year
 last = date(2026, 12, 18)

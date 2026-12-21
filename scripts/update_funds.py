@@ -13,16 +13,24 @@ AMFI = 'https://www.amfiindia.com/spages/NAVAll.txt'
 MFAPI = 'https://api.mfapi.in/mf/{}'
 OUT = Path(__file__).resolve().parent.parent / 'data' / 'funds.json'
 
-# AMFI sub-category (the part after " - " in the header) -> Fund Fit key
-CATS = {'Index Funds': 'n50', 'Flexi Cap Fund': 'flexi', 'Mid Cap Fund': 'mid', 'ELSS': 'elss',
-        'Liquid Fund': 'liquid', 'Short Duration Fund': 'short', 'FoF Domestic': 'gold'}
+# AMFI category (inside "Open Ended Schemes(...)") -> Fund Fit key. AMFI is moving funds to new
+# category names during 2026 and lists both for now; the old ones can go once they're empty.
+CATS = {
+    'Other Scheme - Index Funds': 'n50', 'Index Funds - Equity Funds': 'n50',
+    'Equity Scheme - Flexi Cap Fund': 'flexi', 'Equity Schemes - Flexi Cap Fund': 'flexi',
+    'Equity Scheme - Mid Cap Fund': 'mid', 'Equity Schemes - Mid Cap Fund': 'mid',
+    'Equity Scheme - ELSS': 'elss', 'Equity Schemes - ELSS- Tax Saver Fund': 'elss',
+    'Debt Scheme - Liquid Fund': 'liquid', 'Income/Debt Oriented Schemes - Liquid Fund': 'liquid',
+    'Debt Scheme - Short Duration Fund': 'short', 'Income/Debt Oriented Schemes - Short Term Fund': 'short',
+    'Other Scheme - FoF Domestic': 'gold', 'Fund of Funds Scheme (Domestic) - Fund of Funds Scheme (Domestic)': 'gold',
+}
 HEADER = re.compile(r'^Open Ended Schemes\s*\((.+)\)\s*$')
 OTHER_HEADER = re.compile(r'^(Close Ended|Interval Fund)\w*.*\(.+\)\s*$', re.I)
 GROWTH = re.compile(r'growth|cumulative', re.I)
-NOT_GROWTH = re.compile(r'idcw|dividend|bonus|payout|reinvest|segregated|unclaimed|retail|institutional', re.I)
-N50 = re.compile(r'\b(nifty\s?50|sensex)\b', re.I)
-# shortcut: name matching misses Nifty 50 funds whose names omit "50" (e.g. "SBI Nifty Index Fund"); add them here if noticed
-N50_NOT = re.compile(r'\b(next|equal|value|momentum|quality|alpha|low vol\w*|shariah|arbitrage|dividend|bank|sdl|g-sec|gilt|bond|top \d+)\b', re.I)
+NOT_GROWTH = re.compile(r'idcw|dividend|bonus|payout|reinvest|segregated portfolio\s*-?\s*\d|unclaimed|retail|institutional', re.I)
+# "nifty index fund" catches SBI's Nifty 50 fund, whose name has no "50"
+N50 = re.compile(r'\b(nifty\s?50|sensex|nifty index fund)\b', re.I)
+N50_NOT = re.compile(r'\b(next|equal|value|momentum|quality|alpha|low vol\w*|shariah|arbitrage|dividend|bank|sdl|g-sec|gilt|bond|elss|top \d+)\b', re.I)
 DIRECT_SUFFIX = re.compile(r'[\s\-–(]*\bdirect\b.*$', re.I)
 
 
@@ -38,7 +46,7 @@ def keep(key, name):
 
 def parse_navall(text):
     """AMFI NAVAll.txt -> list of {c, n, h, k, nav, d} for the funds we show."""
-    funds, key, house = [], None, ''
+    funds, key, house, seen = [], None, '', set()
     cols = ['scheme code', '', '', 'scheme name', 'net asset value', 'date']  # pre-Dec-2026 layout
     for line in text.splitlines():
         line = line.strip()
@@ -51,7 +59,7 @@ def parse_navall(text):
         if ';' not in line:
             m = HEADER.match(line)
             if m:
-                key = CATS.get(m.group(1).split(' - ', 1)[-1].strip())
+                key = CATS.get(' '.join(m.group(1).split()))
             elif OTHER_HEADER.match(line):
                 key = None
             else:
@@ -65,9 +73,14 @@ def parse_navall(text):
             nav, d = float(p['net asset value']), datetime.strptime(p['date'], '%d-%b-%Y').date()
         except (KeyError, ValueError):
             continue  # NAV "N.A." or a bad date
+        if nav <= 0 or int(p['scheme code']) in seen:
+            continue  # some funds sit under both an old and a new category name
+        seen.add(int(p['scheme code']))
         name = DIRECT_SUFFIX.sub('', name).strip() or name
         funds.append({'c': int(p['scheme code']), 'n': name, 'h': house.replace(' Mutual Fund', ''), 'k': key, 'nav': nav, 'd': d})
-    return funds
+    # wound-up funds stay in the file with their last NAV; drop any not priced in the last 30 days
+    newest = max((f['d'] for f in funds), default=None)
+    return [f for f in funds if (newest - f['d']).days <= 30]
 
 
 def years_back(d, y):
