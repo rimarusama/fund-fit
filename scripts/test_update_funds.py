@@ -1,6 +1,6 @@
 # Self-check for update_funds.py on a small sample in AMFI's NAVAll.txt format. Run: python3 scripts/test_update_funds.py
 from datetime import date, timedelta
-from update_funds import parse_navall, returns
+from update_funds import dedupe, parse_navall, returns
 
 SAMPLE = """Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
 
@@ -100,4 +100,15 @@ for k in ('r1', 'r3', 'r5'):
 # a 2-year-old fund has no 3y or 5y return
 assert returns(hist[: 2 * 260])['r3'] is None and returns(hist[: 2 * 260])['r1'] is not None
 assert returns([]) == {'r1': None, 'r3': None, 'r5': None, 'since': None}
+
+# a 1:10 unit split 200 days ago: 1y return can't be measured across it, 'since' keeps the real start
+split = [dict(h, nav=str(float(h['nav']) * (0.1 if i < 140 else 1))) for i, h in enumerate(hist)]
+r = returns(split)
+assert r['r1'] is None and r['since'] == returns(hist)['since'], r
+
+# same-name variants: keep the oldest plan
+same = [{'k': 'liquid', 'n': 'X Liquid Fund', 'since': 2019, 'nav': 1000.0, 'c': 2},
+        {'k': 'liquid', 'n': 'X Liquid Fund', 'since': 2013, 'nav': 3966.0, 'c': 1},
+        {'k': 'liquid', 'n': 'Y Liquid Fund', 'since': None, 'nav': 10.0, 'c': 3}]
+assert [f['c'] for f in dedupe(same)] == [1, 3]
 print('ok: data script checks passed')

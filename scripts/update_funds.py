@@ -103,9 +103,14 @@ def returns(hist):
     if not pts:
         return {'r1': None, 'r3': None, 'r5': None, 'since': None}
     pts.sort()
+    out = {'since': pts[0][0].year}
+    # a face-value change (e.g. a 1:10 unit split) is a one-day jump, not a return; measure only after the last one
+    for i in range(len(pts) - 1, 0, -1):
+        if not 0.5 < pts[i][1] / pts[i - 1][1] < 2:
+            pts = pts[i:]
+            break
     dates = [p[0] for p in pts]
     last_d, last_v = pts[-1]
-    out = {'since': dates[0].year}
     for y in (1, 3, 5):
         target = years_back(last_d, y)
         i = bisect.bisect_right(dates, target) - 1
@@ -114,6 +119,16 @@ def returns(hist):
             out[f'r{y}'] = None
         else:
             out[f'r{y}'] = round(((last_v / pts[i][1]) ** (1 / y) - 1) * 100, 1)
+    return out
+
+
+def dedupe(funds):
+    """Some AMCs list extra growth variants under the same name; keep the oldest (the main plan)."""
+    out, seen = [], set()
+    for f in sorted(funds, key=lambda f: (f['k'], f['n'], f['since'] or 9999, -f['nav'])):
+        if (f['k'], f['n']) not in seen:
+            seen.add((f['k'], f['n']))
+            out.append(f)
     return out
 
 
@@ -154,9 +169,9 @@ def main():
     if with_r1 < len(funds) / 2:
         sys.exit('stopping: most NAV histories failed')
     updated = max(f['d'] for f in funds)
+    funds = dedupe(funds)
     for f in funds:
         del f['d']
-    funds.sort(key=lambda f: (f['k'], f['n']))
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps({'updated': updated.isoformat(), 'funds': funds}, ensure_ascii=False, separators=(',', ':')))
     print('wrote', OUT)
